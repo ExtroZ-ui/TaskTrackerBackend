@@ -1,0 +1,310 @@
+{
+  "info": {
+    "name": "Task Tracker — домашние задания № 5 и № 6",
+    "description": "Для изолированной тестовой базы из скрипта практики № 2 с тестовыми данными.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Комментарии • выборка с метаданными",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comments",
+            ""
+          ],
+          "raw": "{{baseUrl}}/comments/?per_page=5&sort_by=comment_id&sort_order=desc",
+          "query": [
+            {
+              "key": "per_page",
+              "value": "5"
+            },
+            {
+              "key": "sort_by",
+              "value": "comment_id"
+            },
+            {
+              "key": "sort_order",
+              "value": "desc"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Из 20 комментариев показано 5, страниц 4\", () => { pm.expect(body.items).to.have.lengthOf(5); pm.expect([body.total,body.total_pages,body.page]).to.eql([20,4,1]); });",
+              "pm.test(\"Сортировка комментариев по ID убывает\", () => pm.expect(body.items[0].comment_id).to.be.greaterThan(body.items[4].comment_id));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Комментарии • поиск по тексту и дате",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comments",
+            ""
+          ],
+          "raw": "{{baseUrl}}/comments/?search=ПРОВЕРЕН&created_from=2026-12-04&created_to=2026-12-04",
+          "query": [
+            {
+              "key": "search",
+              "value": "ПРОВЕРЕН"
+            },
+            {
+              "key": "created_from",
+              "value": "2026-12-04"
+            },
+            {
+              "key": "created_to",
+              "value": "2026-12-04"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"В день создания найдено 5 принятых результатов\", () => { pm.expect(body.total).to.eql(5); pm.expect(body.items.every(row => row.body.includes(\"проверен\"))).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Комментарии • поиск по имени автора",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comments",
+            ""
+          ],
+          "raw": "{{baseUrl}}/comments/?search=ВЕРА ЛЕБЕДЕВА",
+          "query": [
+            {
+              "key": "search",
+              "value": "ВЕРА ЛЕБЕДЕВА"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"У Веры два комментария\", () => pm.expect(body.total).to.eql(2));",
+              "pm.collectionVariables.set(\"authorId\", body.items[0].author_id);",
+              "pm.collectionVariables.set(\"taskId\", body.items[0].task_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Комментарии • фильтры по задаче и автору",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comments",
+            ""
+          ],
+          "raw": "{{baseUrl}}/comments/?task_id={{taskId}}&author_id={{authorId}}",
+          "query": [
+            {
+              "key": "task_id",
+              "value": "{{taskId}}"
+            },
+            {
+              "key": "author_id",
+              "value": "{{authorId}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Выбран один комментарий нужного автора\", () => { pm.expect(body.total).to.eql(1); pm.expect(body.items[0].author_id).to.eql(Number(pm.collectionVariables.get(\"authorId\"))); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Комментарии • валидация сортировки",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comments",
+            ""
+          ],
+          "raw": "{{baseUrl}}/comments/?sort_by=body",
+          "query": [
+            {
+              "key": "sort_by",
+              "value": "body"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test(\"Единый формат ошибки\", () => { pm.expect(body.error_code).to.eql(\"VALIDATION_ERROR\"); pm.expect(body.field).to.eql(\"sort_by\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Статистика • агрегация по проектам",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "stats",
+            "by-project"
+          ],
+          "raw": "{{baseUrl}}/tasks/stats/by-project"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"В каждом из десяти проектов по две задачи\", () => { pm.expect(body).to.have.lengthOf(10); pm.expect(body.every(row => row.total === 2)).to.eql(true); });",
+              "pm.test(\"Среднее рассчитано из срока каждой задачи\", () => pm.expect(body.every(row => row.avg_lead_time_days === row.sum_lead_time_days / 2)).to.eql(true));",
+              "pm.collectionVariables.set(\"projectId\", body[0].project_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Комментарии • фильтрация по проекту",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "comments",
+            ""
+          ],
+          "raw": "{{baseUrl}}/comments/?project_id={{projectId}}",
+          "query": [
+            {
+              "key": "project_id",
+              "value": "{{projectId}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"В выбранном проекте две задачи с комментариями\", () => pm.expect(body.total).to.eql(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Статистика • общий итог тестового набора",
+      "request": {
+        "method": "GET",
+        "url": {
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "stats"
+          ],
+          "raw": "{{baseUrl}}/tasks/stats"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Всего 20 задач, по 5 в каждом статусе\", () => { pm.expect(body.total).to.eql(20); pm.expect(body.by_status.map(row=>row.total)).to.eql([5,5,5,5]); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

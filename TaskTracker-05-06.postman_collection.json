@@ -1,0 +1,1521 @@
+{
+  "info": {
+    "name": "Task Tracker API — практические работы № 5 и № 6",
+    "description": "Коллекция для тестовой базы. Создаёт и удаляет собственные проекты и задачи. Перед запуском укажите managerId.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "managerId",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Подготовка • проект Alpha",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/projects/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            ""
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Alpha {{runId}}\",\n  \"description\": null,\n  \"manager_id\": {{managerId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"runId\", \"run\" + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test(\"У проекта есть ID\", () => pm.expect(body.project_id).to.be.a(\"number\"));",
+              "pm.collectionVariables.set(\"projectId\", body.project_id);",
+              "pm.collectionVariables.set(\"projectIdCreatedDay\", new Date(body.created_at).toISOString().slice(0, 10));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Подготовка • проект Beta",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/projects/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            ""
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Beta {{runId}}\",\n  \"description\": \"практики {{runId}}\",\n  \"manager_id\": {{managerId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test(\"У проекта есть ID\", () => pm.expect(body.project_id).to.be.a(\"number\"));",
+              "pm.collectionVariables.set(\"projectBeta\", body.project_id);",
+              "pm.collectionVariables.set(\"projectBetaCreatedDay\", new Date(body.created_at).toISOString().slice(0, 10));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Подготовка • проект Zeta",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/projects/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            ""
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Zeta {{runId}}\",\n  \"description\": null,\n  \"manager_id\": {{managerId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test(\"У проекта есть ID\", () => pm.expect(body.project_id).to.be.a(\"number\"));",
+              "pm.collectionVariables.set(\"projectZeta\", body.project_id);",
+              "pm.collectionVariables.set(\"projectZetaCreatedDay\", new Date(body.created_at).toISOString().slice(0, 10));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Подготовка • задача A",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            ""
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"СВЕРКА {{runId}}\",\n  \"description\": \"Готовность 50%_\",\n  \"due_on\": \"2000-01-01\",\n  \"project_id\": {{projectId}},\n  \"author_id\": {{managerId}},\n  \"assignee_id\": {{managerId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test(\"Задача создана в статусе new\", () => pm.expect(body.status_code).to.eql(\"new\"));",
+              "pm.collectionVariables.set(\"taskA\", body.task_id);",
+              "pm.collectionVariables.set(\"taskADays\", (Date.parse(body.due_on) - Date.parse(new Date(body.created_at).toISOString().slice(0,10))) / 86400000);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Подготовка • задача B",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            ""
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Отчёт о ходе проекта\",\n  \"description\": \"сверка {{runId}}\",\n  \"due_on\": \"2000-01-01\",\n  \"project_id\": {{projectId}},\n  \"author_id\": {{managerId}},\n  \"assignee_id\": {{managerId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test(\"Задача создана в статусе new\", () => pm.expect(body.status_code).to.eql(\"new\"));",
+              "pm.collectionVariables.set(\"taskB\", body.task_id);",
+              "pm.collectionVariables.set(\"taskBDays\", (Date.parse(body.due_on) - Date.parse(new Date(body.created_at).toISOString().slice(0,10))) / 86400000);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Подготовка • задача C",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            ""
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Сверка {{runId}} вне проекта\",\n  \"description\": null,\n  \"due_on\": \"2099-12-31\",\n  \"project_id\": {{projectBeta}},\n  \"author_id\": {{managerId}},\n  \"assignee_id\": {{managerId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.test(\"Задача создана в статусе new\", () => pm.expect(body.status_code).to.eql(\"new\"));",
+              "pm.collectionVariables.set(\"taskC\", body.task_id);",
+              "pm.collectionVariables.set(\"taskCDays\", (Date.parse(body.due_on) - Date.parse(new Date(body.created_at).toISOString().slice(0,10))) / 86400000);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Пагинация • вторая страница проектов",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/projects/?search={{runId}}&page=2&per_page=1&sort_by=name&sort_order=desc",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            ""
+          ],
+          "query": [
+            {
+              "key": "search",
+              "value": "{{runId}}"
+            },
+            {
+              "key": "page",
+              "value": "2"
+            },
+            {
+              "key": "per_page",
+              "value": "1"
+            },
+            {
+              "key": "sort_by",
+              "value": "name"
+            },
+            {
+              "key": "sort_order",
+              "value": "desc"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Beta на второй странице, 3 проекта\", () => { pm.expect(body.items.map(x => x.project_id)).to.eql([Number(pm.collectionVariables.get(\"projectBeta\"))]); pm.expect([body.total,body.page,body.per_page,body.total_pages]).to.eql([3,2,1,3]); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Пагинация • страница за пределами выборки",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/projects/?search={{runId}}&page=9&per_page=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            ""
+          ],
+          "query": [
+            {
+              "key": "search",
+              "value": "{{runId}}"
+            },
+            {
+              "key": "page",
+              "value": "9"
+            },
+            {
+              "key": "per_page",
+              "value": "1"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Сохранены метаданные отфильтрованной выборки\", () => pm.expect(body).to.deep.eql({items:[],total:3,page:9,per_page:1,total_pages:3}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Пагинация • пустая выборка и значения по умолчанию",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/projects/?name=Отсутствует {{runId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            ""
+          ],
+          "query": [
+            {
+              "key": "name",
+              "value": "Отсутствует {{runId}}"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Пустая страница 1 с размером 10\", () => pm.expect(body).to.deep.eql({items:[],total:0,page:1,per_page:10,total_pages:0}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Проекты • поиск в описании, даты и связь",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/projects/?search=ПРАКТИКИ {{runId}}&name=Beta {{runId}}&member_id={{managerId}}&member_role=manager&created_from={{projectBetaCreatedDay}}&created_to={{projectBetaCreatedDay}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            ""
+          ],
+          "query": [
+            {
+              "key": "search",
+              "value": "ПРАКТИКИ {{runId}}"
+            },
+            {
+              "key": "name",
+              "value": "Beta {{runId}}"
+            },
+            {
+              "key": "member_id",
+              "value": "{{managerId}}"
+            },
+            {
+              "key": "member_role",
+              "value": "manager"
+            },
+            {
+              "key": "created_from",
+              "value": "{{projectBetaCreatedDay}}"
+            },
+            {
+              "key": "created_to",
+              "value": "{{projectBetaCreatedDay}}"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Только Beta, совпали все фильтры\", () => { pm.expect(body.total).to.eql(1); pm.expect(body.items[0].project_id).to.eql(Number(pm.collectionVariables.get(\"projectBeta\"))); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Проекты • несовпавшая роль участника",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/projects/?name=Beta {{runId}}&member_id={{managerId}}&member_role=member",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            ""
+          ],
+          "query": [
+            {
+              "key": "name",
+              "value": "Beta {{runId}}"
+            },
+            {
+              "key": "member_id",
+              "value": "{{managerId}}"
+            },
+            {
+              "key": "member_role",
+              "value": "member"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Роль пользователя проверяется для этого же участия\", () => pm.expect(body.total).to.eql(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Задачи • все фильтры, поиск и вторая страница",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/?search=сверка {{runId}}&project_id={{projectId}}&assignee_id={{managerId}}&status_code=new&due_from=2000-01-01&due_to=2000-01-01&sort_by=due_on&sort_order=desc&page=2&per_page=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            ""
+          ],
+          "query": [
+            {
+              "key": "search",
+              "value": "сверка {{runId}}"
+            },
+            {
+              "key": "project_id",
+              "value": "{{projectId}}"
+            },
+            {
+              "key": "assignee_id",
+              "value": "{{managerId}}"
+            },
+            {
+              "key": "status_code",
+              "value": "new"
+            },
+            {
+              "key": "due_from",
+              "value": "2000-01-01"
+            },
+            {
+              "key": "due_to",
+              "value": "2000-01-01"
+            },
+            {
+              "key": "sort_by",
+              "value": "due_on"
+            },
+            {
+              "key": "sort_order",
+              "value": "desc"
+            },
+            {
+              "key": "page",
+              "value": "2"
+            },
+            {
+              "key": "per_page",
+              "value": "1"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Обе границы включены, при равном сроке упорядочено по ID\", () => { pm.expect([body.total,body.page,body.total_pages]).to.eql([2,2,2]); pm.expect(body.items.map(x => x.task_id)).to.eql([Number(pm.collectionVariables.get(\"taskB\"))]); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Задачи • поиск по названию и описанию без учёта регистра",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/?search=СвЕрКа {{runId}}&project_id={{projectId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            ""
+          ],
+          "query": [
+            {
+              "key": "search",
+              "value": "СвЕрКа {{runId}}"
+            },
+            {
+              "key": "project_id",
+              "value": "{{projectId}}"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Найдены A по названию и B по описанию\", () => pm.expect(body.items.map(x => x.task_id)).to.eql([\"taskA\",\"taskB\"].map(key=>Number(pm.collectionVariables.get(key)))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Задачи • символы шаблона трактуются буквально",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/?search=%_&project_id={{projectId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            ""
+          ],
+          "query": [
+            {
+              "key": "search",
+              "value": "%_"
+            },
+            {
+              "key": "project_id",
+              "value": "{{projectId}}"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Найдена только задача A с буквальным %_\", () => { pm.expect(body.total).to.eql(1); pm.expect(body.items[0].task_id).to.eql(Number(pm.collectionVariables.get(\"taskA\"))); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Задачи • размер страницы 100",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/?project_id={{projectId}}&per_page=100",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            ""
+          ],
+          "query": [
+            {
+              "key": "project_id",
+              "value": "{{projectId}}"
+            },
+            {
+              "key": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"100 допустимо, обе задачи на странице\", () => pm.expect([body.total,body.per_page,body.total_pages]).to.eql([2,100,1]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Совместимость • skip/limit возвращают массив",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/?project_id={{projectId}}&skip=1&limit=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            ""
+          ],
+          "query": [
+            {
+              "key": "project_id",
+              "value": "{{projectId}}"
+            },
+            {
+              "key": "skip",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Выдан массив со второй задачей\", () => pm.expect(body.map(x => x.task_id)).to.eql([Number(pm.collectionVariables.get(\"taskB\"))]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ошибки • параметр sort_by",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/projects/?sort_by=description",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            ""
+          ],
+          "query": [
+            {
+              "key": "sort_by",
+              "value": "description"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test(\"Единый формат и имя поля\", () => { pm.expect(body.error_code).to.eql(\"VALIDATION_ERROR\"); pm.expect(body.field).to.eql(\"sort_by\"); pm.expect(body.detail).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ошибки • параметр sort_order",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/?sort_order=other",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            ""
+          ],
+          "query": [
+            {
+              "key": "sort_order",
+              "value": "other"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test(\"Единый формат и имя поля\", () => { pm.expect(body.error_code).to.eql(\"VALIDATION_ERROR\"); pm.expect(body.field).to.eql(\"sort_order\"); pm.expect(body.detail).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ошибки • параметр per_page",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/projects/?per_page=101",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            ""
+          ],
+          "query": [
+            {
+              "key": "per_page",
+              "value": "101"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test(\"Единый формат и имя поля\", () => { pm.expect(body.error_code).to.eql(\"VALIDATION_ERROR\"); pm.expect(body.field).to.eql(\"per_page\"); pm.expect(body.detail).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ошибки • параметр page",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/?page=0",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            ""
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "0"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test(\"Единый формат и имя поля\", () => { pm.expect(body.error_code).to.eql(\"VALIDATION_ERROR\"); pm.expect(body.field).to.eql(\"page\"); pm.expect(body.detail).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ошибки • параметр page",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/?page=1&skip=0",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            ""
+          ],
+          "query": [
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "skip",
+              "value": "0"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test(\"Единый формат и имя поля\", () => { pm.expect(body.error_code).to.eql(\"VALIDATION_ERROR\"); pm.expect(body.field).to.eql(\"page\"); pm.expect(body.detail).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ошибки • параметр created_to",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/projects/?created_from=2026-03-03&created_to=2026-03-02",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            ""
+          ],
+          "query": [
+            {
+              "key": "created_from",
+              "value": "2026-03-03"
+            },
+            {
+              "key": "created_to",
+              "value": "2026-03-02"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test(\"Единый формат и имя поля\", () => { pm.expect(body.error_code).to.eql(\"VALIDATION_ERROR\"); pm.expect(body.field).to.eql(\"created_to\"); pm.expect(body.detail).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ошибки • параметр due_to",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/?due_from=2026-03-03&due_to=2026-03-02",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            ""
+          ],
+          "query": [
+            {
+              "key": "due_from",
+              "value": "2026-03-03"
+            },
+            {
+              "key": "due_to",
+              "value": "2026-03-02"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test(\"Единый формат и имя поля\", () => { pm.expect(body.error_code).to.eql(\"VALIDATION_ERROR\"); pm.expect(body.field).to.eql(\"due_to\"); pm.expect(body.detail).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ошибки • параметр search",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/?search=x",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            ""
+          ],
+          "query": [
+            {
+              "key": "search",
+              "value": "x"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test(\"Единый формат и имя поля\", () => { pm.expect(body.error_code).to.eql(\"VALIDATION_ERROR\"); pm.expect(body.field).to.eql(\"search\"); pm.expect(body.detail).to.be.a(\"string\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ошибки • неположительный ID задачи",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/0",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "0"
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const body = pm.response.json();",
+              "pm.test(\"Проверяется идентификатор в пути\", () => { pm.expect(body.error_code).to.eql(\"VALIDATION_ERROR\"); pm.expect(body.field).to.eql(\"task_id\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ошибки • проект со связанными задачами",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{projectId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            "{{projectId}}"
+          ]
+        },
+        "method": "DELETE",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "const body = pm.response.json();",
+              "pm.test(\"Код конфликта\", () => pm.expect(body.error_code).to.eql(\"CONFLICT\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ошибки • HTTP-метод не поддерживается",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/stats",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "stats"
+          ]
+        },
+        "method": "POST",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 405\", () => pm.response.to.have.status(405));",
+              "const body = pm.response.json();",
+              "pm.test(\"Код HTTP-ошибки и заголовок Allow\", () => { pm.expect(body.error_code).to.eql(\"METHOD_NOT_ALLOWED\"); pm.expect(pm.response.headers.get(\"Allow\")).to.include(\"GET\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Подготовка • перевести B в работу",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/{{taskB}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "{{taskB}}"
+          ]
+        },
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status_code\": \"in_progress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Статус изменён\", () => pm.expect(body.status_code).to.eql(\"in_progress\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Статистика • количество, сумма, среднее, группы",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/stats?project_id={{projectId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "stats"
+          ],
+          "query": [
+            {
+              "key": "project_id",
+              "value": "{{projectId}}"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Две задачи, по одной в new и in_progress\", () => { const expected=[\"taskADays\",\"taskBDays\"].map(k=>Number(pm.collectionVariables.get(k))).reduce((a,b)=>a+b); pm.expect(body.total).to.eql(2); pm.expect(body.sum_lead_time_days).to.eql(expected); pm.expect(body.avg_lead_time_days).to.eql(expected/2); pm.expect(body.by_status.map(x=>[x.status_code,x.total])).to.eql([[\"new\",1],[\"in_progress\",1],[\"review\",0],[\"done\",0]]); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Статистика • проект без задач",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/stats?project_id={{projectZeta}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "stats"
+          ],
+          "query": [
+            {
+              "key": "project_id",
+              "value": "{{projectZeta}}"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Ноль задач и NULL для среднего\", () => { pm.expect([body.total,body.sum_lead_time_days,body.avg_lead_time_days]).to.deep.eql([0,0,null]); pm.expect(body.by_status.map(x=>x.total)).to.eql([0,0,0,0]); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Отчёт • топ проектов и просрочки",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/reports/top-projects?limit=5",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "reports",
+            "top-projects"
+          ],
+          "query": [
+            {
+              "key": "limit",
+              "value": "5"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Alpha выше Beta, у Alpha две просрочки\", () => { const ids=body.map(x=>x.project_id); const alpha=ids.indexOf(Number(pm.collectionVariables.get(\"projectId\"))); const beta=ids.indexOf(Number(pm.collectionVariables.get(\"projectBeta\"))); pm.expect(alpha).to.be.at.least(0); pm.expect(beta).to.be.greaterThan(alpha); pm.expect([body[alpha].task_count,body[alpha].overdue_tasks,body[beta].task_count,body[beta].overdue_tasks]).to.eql([2,2,1,0]); pm.expect(body.length).to.be.at.most(5); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Очистка • удалить A",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/{{taskA}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "{{taskA}}"
+          ]
+        },
+        "method": "DELETE",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Пустое тело\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ошибки • удалённая задача отсутствует",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/{{taskA}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "{{taskA}}"
+          ]
+        },
+        "method": "GET",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "const body = pm.response.json();",
+              "pm.test(\"Идентификатор записи в едином ответе\", () => { pm.expect(body.error_code).to.eql(\"NOT_FOUND\"); pm.expect(body.entity).to.eql(\"task\"); pm.expect(body.id).to.eql(Number(pm.collectionVariables.get(\"taskA\"))); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Очистка • удалить B",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/{{taskB}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "{{taskB}}"
+          ]
+        },
+        "method": "DELETE",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Пустое тело\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Очистка • удалить C",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/tasks/{{taskC}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "tasks",
+            "{{taskC}}"
+          ]
+        },
+        "method": "DELETE",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Пустое тело\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Очистка • удалить Alpha",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{projectId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            "{{projectId}}"
+          ]
+        },
+        "method": "DELETE",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Пустое тело\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Очистка • удалить Beta",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{projectBeta}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            "{{projectBeta}}"
+          ]
+        },
+        "method": "DELETE",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Пустое тело\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Очистка • удалить Zeta",
+      "request": {
+        "url": {
+          "raw": "{{baseUrl}}/projects/{{projectZeta}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "projects",
+            "{{projectZeta}}"
+          ]
+        },
+        "method": "DELETE",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Пустое тело\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
