@@ -5,6 +5,8 @@ from fastapi import APIRouter, Query, Response
 from app import queries, schemas, services
 from app.routers.shared import ApiId, BAD_REQUEST, DELETE_ERRORS, Db, NOT_FOUND
 
+WORKFLOW_ERRORS = {**NOT_FOUND, 409: {"model": schemas.ErrorResponse, "description": "Задача уже изменена"}}
+
 router = APIRouter(prefix="/tasks", tags=["Задачи"], responses=BAD_REQUEST)
 
 
@@ -39,6 +41,21 @@ def top_projects(db: Db, limit: Annotated[int, Query(ge=1, le=100)] = 5):
 @router.get("/{task_id}", response_model=schemas.TaskResponse, summary="Получить задачу", responses=NOT_FOUND)
 def read(task_id: ApiId, db: Db):
     return services.get_task(db, task_id)
+
+
+@router.post("/{task_id}/transition", response_model=schemas.TaskResponse, summary="Изменить статус с проверкой перехода", responses=WORKFLOW_ERRORS)
+def transition(task_id: ApiId, data: schemas.TaskTransition, db: Db):
+    return services.transition_task(db, task_id, data)
+
+
+@router.post("/{task_id}/reassign", response_model=schemas.TaskResponse, summary="Назначить или заменить исполнителя", responses=WORKFLOW_ERRORS)
+def reassign(task_id: ApiId, data: schemas.TaskReassignment, db: Db):
+    return services.reassign_task(db, task_id, data)
+
+
+@router.get("/{task_id}/history", response_model=list[schemas.TaskEventResponse], summary="История изменений задачи", responses=NOT_FOUND)
+def history(task_id: ApiId, db: Db, before: Annotated[schemas.QueryId | None, Query()] = None):
+    return services.list_task_events(db, task_id, before)
 
 
 @router.put("/{task_id}", response_model=schemas.TaskResponse, summary="Заменить поля задачи", responses=NOT_FOUND)

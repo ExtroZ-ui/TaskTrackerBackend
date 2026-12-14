@@ -77,6 +77,34 @@ class TaskResponse(TaskWrite):
     created_at: datetime
 
 
+class TaskOperation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
+
+
+class TaskTransition(TaskOperation):
+    expected_status: StatusCode
+    status_code: StatusCode
+
+
+class TaskReassignment(TaskOperation):
+    expected_assignee_id: ObjectId | None
+    assignee_id: ObjectId | None
+
+
+class TaskEventResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    event_id: int
+    task_id: int
+    kind: Literal["status", "assignee"]
+    old_value: str | None
+    new_value: str | None
+    note: str | None
+    created_at: datetime
+
+
 class ValidationIssue(BaseModel):
     loc: list[str | int]
     msg: str
@@ -111,6 +139,8 @@ class ListParams(BaseModel):
     per_page: int | None = Field(None, ge=1, le=100, description="Размер страницы. По умолчанию 10.")
     sort_order: Literal["asc", "desc"] = Field("asc", description="Направление сортировки.")
     search: SearchTerm | None = Field(None, description="Подстрока без учёта регистра.")
+    id_min: QueryId | None = Field(None, description="Минимальный ID записи, включительно.")
+    id_max: QueryId | None = Field(None, description="Максимальный ID записи, включительно.")
     skip: int | None = Field(None, ge=0, le=MAX_ID, description="Смещение для клиентов практики № 4.")
     limit: int | None = Field(None, ge=1, le=100, description="Лимит для клиентов практики № 4.")
 
@@ -122,6 +152,8 @@ class ListParams(BaseModel):
     def validate_pagination(self):
         if self.uses_offset and (self.page is not None or self.per_page is not None):
             raise ValidationError("Укажите либо page/per_page, либо skip/limit.", field="page")
+        if self.id_min is not None and self.id_max is not None and self.id_min > self.id_max:
+            raise ValidationError("Верхняя граница ID меньше нижней.", field="id_max")
         return self
 
 
@@ -178,6 +210,11 @@ class CommentResponse(BaseModel):
     author_id: int
     body: str
     created_at: datetime
+
+
+class UserOption(BaseModel):
+    user_id: int
+    full_name: str
 
 
 class StatusCount(BaseModel):

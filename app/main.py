@@ -12,7 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.database import Base, engine
 from app.errors import NotFoundError, ServiceError, ServiceUnavailableError
 from app.models import TaskStatus
-from app.routers import comments, projects, tasks
+from app.routers import comments, projects, reports, tasks, users
 from app.routers.shared import Db
 from app.schemas import ErrorResponse
 
@@ -103,3 +103,5 @@ def health(db: Db):
 app.include_router(projects.router)
 app.include_router(tasks.router)
 app.include_router(comments.router)
+app.include_router(users.router)
+app.include_router(reports.router)

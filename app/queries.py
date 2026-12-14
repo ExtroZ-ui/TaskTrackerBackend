@@ -41,6 +41,10 @@ def order_columns(column, key, direction):
 
 
 def paginate(db: Session, query, model, key, sort_column, params: ListParams):
+    if params.id_min is not None:
+        query = query.where(key >= params.id_min)
+    if params.id_max is not None:
+        query = query.where(key <= params.id_max)
     if params.uses_offset:
         legacy = query.order_by(*order_columns(sort_column, key, params.sort_order))
         return list(db.scalars(legacy.offset(params.skip or 0).limit(params.limit or 10)))

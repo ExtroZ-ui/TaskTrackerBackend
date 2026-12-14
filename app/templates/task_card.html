@@ -1,0 +1,22 @@
+<p><font size="11" color="#505050"><b>TASK TRACKER · ЗАДАЧА № {{ task.task_id }}</b></font></p>
+<h1>{{ task.title }}</h1>
+<p><b>Проект</b> · {{ project }}</p>
+<p><b>Статус</b> · {{ status }}</p>
+<p><b>Автор</b> · {{ author }}</p>
+<p><b>Исполнитель</b> · {{ assignee }}</p>
+<p><b>Срок</b> · {{ task.due_on.strftime("%d.%m.%Y") }}</p>
+<p><b>Создана</b> · {{ created_at }} UTC</p>
+<h2>Описание</h2>
+{% if task.description %}
+{% for line in task.description.splitlines() %}
+<p>{{ line or " " }}</p>
+{% endfor %}
+{% else %}
+<p>Описание отсутствует.</p>
+{% endif %}
+<h2>История изменений</h2>
+{% for time, change, note in history %}
+<p><b>{{ time }} UTC</b> · {{ change }}{% if note %}<br>{{ note }}{% endif %}</p>
+{% else %}
+<p>Записей в истории пока нет.</p>
+{% endfor %}

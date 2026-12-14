@@ -1,0 +1,407 @@
+{
+  "info": {
+    "name": "Task Tracker — практики № 11 и № 12",
+    "description": "Для проверки укажите ID двух существующих задач и даты отчёта.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "taskId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "otherTaskId",
+      "value": "2",
+      "type": "string"
+    },
+    {
+      "key": "dateFrom",
+      "value": "2026-12-01",
+      "type": "string"
+    },
+    {
+      "key": "dateTo",
+      "value": "2026-12-31",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Дашборд · четыре KPI",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/reports/dashboard/kpi?period=month",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reports",
+            "dashboard",
+            "kpi"
+          ],
+          "query": [
+            {
+              "key": "period",
+              "value": "month"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Четыре показателя\", () => { const body=pm.response.json(); pm.expect(body).to.include.all.keys(\"created_tasks\",\"completed_tasks\",\"avg_completion_days\",\"new_projects\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Дашборд · динамика по дням",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/reports/dashboard/activity?period=week",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reports",
+            "dashboard",
+            "activity"
+          ],
+          "query": [
+            {
+              "key": "period",
+              "value": "week"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Семь точек\", () => { const body=pm.response.json(); pm.expect(body.granularity).to.eql(\"day\"); pm.expect(body.points.length).to.eql(7); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Дашборд · динамика по месяцам",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/reports/dashboard/activity?period=year",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reports",
+            "dashboard",
+            "activity"
+          ],
+          "query": [
+            {
+              "key": "period",
+              "value": "year"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Двенадцать точек\", () => { const body=pm.response.json(); pm.expect(body.granularity).to.eql(\"month\"); pm.expect(body.points.length).to.eql(12); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Дашборд · рейтинг проектов",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/reports/dashboard/top-projects?period=month&limit=3",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reports",
+            "dashboard",
+            "top-projects"
+          ],
+          "query": [
+            {
+              "key": "period",
+              "value": "month"
+            },
+            {
+              "key": "limit",
+              "value": "3"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Ограничение и порядок\", () => { const rows=pm.response.json(); pm.expect(rows.length).to.be.at.most(3); pm.expect(rows.every((row,i)=>i===0||rows[i-1].task_count>=row.task_count)).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Аналитика · JSON",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/reports/analytics/tasks-by-status?date_from={{dateFrom}}&date_to={{dateTo}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reports",
+            "analytics",
+            "tasks-by-status"
+          ],
+          "query": [
+            {
+              "key": "date_from",
+              "value": "{{dateFrom}}"
+            },
+            {
+              "key": "date_to",
+              "value": "{{dateTo}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Группы сходятся с итогом\", () => { const body=pm.response.json(); pm.expect(body.rows.reduce((sum,row)=>sum+row.task_count,0)).to.eql(body.total_tasks); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Аналитика · CSV",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/reports/analytics/tasks-by-status/csv?date_from={{dateFrom}}&date_to={{dateTo}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reports",
+            "analytics",
+            "tasks-by-status",
+            "csv"
+          ],
+          "query": [
+            {
+              "key": "date_from",
+              "value": "{{dateFrom}}"
+            },
+            {
+              "key": "date_to",
+              "value": "{{dateTo}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Тип CSV\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/csv\"));",
+              "pm.test(\"Русские заголовки\", () => pm.expect(pm.response.text()).to.include(\"Статус;Количество задач\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Аналитика · Excel",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/reports/analytics/tasks-by-status/excel?date_from={{dateFrom}}&date_to={{dateTo}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reports",
+            "analytics",
+            "tasks-by-status",
+            "excel"
+          ],
+          "query": [
+            {
+              "key": "date_from",
+              "value": "{{dateFrom}}"
+            },
+            {
+              "key": "date_to",
+              "value": "{{dateTo}}"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Тип файла\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\"));",
+              "pm.test(\"Сигнатура файла\", () => pm.expect(pm.response.text().startsWith(\"PK\")).to.eql(true));",
+              "pm.test(\"Файл можно скачать\", () => pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Аналитика · неверный период",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/reports/analytics/tasks-by-status?date_from=2027-01-02&date_to=2027-01-01",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reports",
+            "analytics",
+            "tasks-by-status"
+          ],
+          "query": [
+            {
+              "key": "date_from",
+              "value": "2027-01-02"
+            },
+            {
+              "key": "date_to",
+              "value": "2027-01-01"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Ошибка валидации дат\", () => pm.expect(pm.response.json().field).to.eql(\"date_to\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Карточка · первый PDF",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/reports/documents/tasks/{{taskId}}/pdf",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reports",
+            "documents",
+            "tasks",
+            "{{taskId}}",
+            "pdf"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Тип файла\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\"));",
+              "pm.test(\"Сигнатура файла\", () => pm.expect(pm.response.text().startsWith(\"%PDF-\")).to.eql(true));",
+              "pm.test(\"Файл можно скачать\", () => pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Карточка · второй PDF",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/reports/documents/tasks/{{otherTaskId}}/pdf",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "reports",
+            "documents",
+            "tasks",
+            "{{otherTaskId}}",
+            "pdf"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Тип файла\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\"));",
+              "pm.test(\"Сигнатура файла\", () => pm.expect(pm.response.text().startsWith(\"%PDF-\")).to.eql(true));",
+              "pm.test(\"Файл можно скачать\", () => pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"attachment\"));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

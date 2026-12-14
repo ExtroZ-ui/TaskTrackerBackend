@@ -1,18 +1,16 @@
+from collections.abc import Callable
+import logging
+
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.errors import ConflictError, NotFoundError, ValidationError
-from app.models import Project, ProjectMember, Task, User
-from app.schemas import ProjectCreate, TaskCreate
+from app.models import Project, ProjectMember, Task, TaskEvent, User
+from app.schemas import ProjectCreate, TaskCreate, TaskReassignment, TaskTransition
+from app.workflow import require_assignee, require_current, validate_transition
 
-
-TRANSITIONS = {
-    "new": {"in_progress"},
-    "in_progress": {"review"},
-    "review": {"done", "in_progress"},
-    "done": set(),
-}
+logger = logging.getLogger("uvicorn.error")
 
 
 def get_project(db: Session, project_id: int, *, for_update: bool = False) -> Project:
@@ -23,7 +21,7 @@ def get_project(db: Session, project_id: int, *, for_update: bool = False) -> Pr
 
 
 def get_task(db: Session, task_id: int, *, for_update: bool = False) -> Task:
-    task = db.get(Task, task_id, with_for_update=for_update)
+    task = db.get(Task, task_id, with_for_update=for_update, populate_existing=for_update)
     if task is None:
         raise NotFoundError("Задача не найдена.", entity="task", record_id=task_id)
     return task
@@ -85,21 +83,63 @@ def create_task(db: Session, data: TaskCreate) -> Task:
     return task
 
 
-def update_task(db: Session, task_id: int, changes: dict) -> Task:
-    task = get_task(db, task_id, for_update=True)
-    assignee = changes.get("assignee_id", task.assignee_id)
-    status = changes.get("status_code", task.status_code)
-    if status != task.status_code and status not in TRANSITIONS[task.status_code]:
-        raise ValidationError("Переход между выбранными статусами недопустим.", field="status_code")
-    if status != "new" and assignee is None:
-        raise ValidationError("Для задачи в этом статусе требуется исполнитель.", field="assignee_id")
-    if assignee is not None and ("assignee_id" in changes or status != task.status_code):
-        if active_membership(db, task.project_id, assignee) is None:
-            raise ValidationError("Исполнитель должен быть активным участником этого проекта.", field="assignee_id")
-    for field, value in changes.items():
-        setattr(task, field, value)
-    db.commit()
+def update_task(
+    db: Session, task_id: int, changes: dict, *,
+    check_current: Callable[[Task], None] | None = None, note: str | None = None,
+) -> Task:
+    events = []
+    with db.begin():
+        task = get_task(db, task_id, for_update=True)
+        if check_current is not None:
+            check_current(task)
+        assignee = changes.get("assignee_id", task.assignee_id)
+        status = changes.get("status_code", task.status_code)
+        if status != task.status_code:
+            validate_transition(task.status_code, status)
+            events.append(("status", task.status_code, status))
+        require_assignee(status, assignee)
+        if assignee is not None and ("assignee_id" in changes or status != task.status_code):
+            if active_membership(db, task.project_id, assignee) is None:
+                raise ValidationError("Исполнитель должен быть активным участником этого проекта.", field="assignee_id")
+        if assignee != task.assignee_id:
+            events.append(("assignee", task.assignee_id, assignee))
+        for field, value in changes.items():
+            setattr(task, field, value)
+        if events:
+            db.flush()
+            db.add_all([
+                TaskEvent(task_id=task_id, kind=kind, old_value=str(old) if old is not None else None,
+                          new_value=str(new) if new is not None else None, note=note or None)
+                for kind, old, new in events
+            ])
+    for kind, old, new in events:
+        logger.info("Task %s committed %s change: %s -> %s", task_id, kind, old, new)
     return task
+
+
+def transition_task(db: Session, task_id: int, data: TaskTransition) -> Task:
+    validate_transition(data.expected_status, data.status_code)
+    return update_task(
+        db, task_id, {"status_code": data.status_code}, note=data.note,
+        check_current=lambda task: require_current(task.status_code, data.expected_status, "status_code"),
+    )
+
+
+def reassign_task(db: Session, task_id: int, data: TaskReassignment) -> Task:
+    if data.expected_assignee_id == data.assignee_id:
+        raise ValidationError("Укажите другого исполнителя.", field="assignee_id")
+    return update_task(
+        db, task_id, {"assignee_id": data.assignee_id}, note=data.note,
+        check_current=lambda task: require_current(task.assignee_id, data.expected_assignee_id, "assignee_id"),
+    )
+
+
+def list_task_events(db: Session, task_id: int, before: int | None) -> list[TaskEvent]:
+    get_task(db, task_id)
+    query = select(TaskEvent).where(TaskEvent.task_id == task_id)
+    if before is not None:
+        query = query.where(TaskEvent.event_id < before)
+    return list(db.scalars(query.order_by(TaskEvent.event_id.desc()).limit(20)))
 
 
 def delete_task(db: Session, task_id: int) -> None:
