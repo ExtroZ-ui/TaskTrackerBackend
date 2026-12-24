@@ -1,6 +1,7 @@
 from sqlalchemy import Date, and_, func, or_, select, true
 from sqlalchemy.orm import Session
 
+from app.core.dependencies import project_scope, task_scope
 from app.models import Project, ProjectMember, Task, TaskComment, TaskStatus, User
 from app.schemas import CommentListParams, ListParams, ProjectListParams, TaskListParams
 
@@ -71,8 +72,8 @@ def paginate(db: Session, query, model, key, sort_column, params: ListParams):
     }
 
 
-def list_projects(db: Session, params: ProjectListParams):
-    query = select(Project)
+def list_projects(db: Session, params: ProjectListParams, user: User):
+    query = select(Project).where(project_scope(Project.project_id, user))
     if params.name is not None:
         query = query.where(Project.name == params.name)
     if params.created_from is not None:
@@ -92,8 +93,8 @@ def list_projects(db: Session, params: ProjectListParams):
     return paginate(db, query, Project, Project.project_id, PROJECT_SORT[params.sort_by], params)
 
 
-def list_tasks(db: Session, params: TaskListParams):
-    query = select(Task)
+def list_tasks(db: Session, params: TaskListParams, user: User):
+    query = select(Task).where(task_scope(user))
     for column, value in (
         (Task.status_code, params.status_code),
         (Task.project_id, params.project_id),
@@ -110,8 +111,8 @@ def list_tasks(db: Session, params: TaskListParams):
     return paginate(db, query, Task, Task.task_id, TASK_SORT[params.sort_by], params)
 
 
-def list_comments(db: Session, params: CommentListParams):
-    query = select(TaskComment)
+def list_comments(db: Session, params: CommentListParams, user: User):
+    query = select(TaskComment).where(TaskComment.task.has(task_scope(user)))
     if params.task_id is not None:
         query = query.where(TaskComment.task_id == params.task_id)
     if params.author_id is not None:
@@ -130,10 +131,11 @@ def list_comments(db: Session, params: CommentListParams):
     return paginate(db, query, TaskComment, TaskComment.comment_id, COMMENT_SORT[params.sort_by], params)
 
 
-def task_stats(db: Session, project_id: int | None):
+def task_stats(db: Session, project_id: int | None, user: User):
     data = select(Task.task_id, Task.status_code, (Task.due_on - utc_date(Task.created_at)).label("days"))
     if project_id is not None:
         data = data.where(Task.project_id == project_id)
+    data = data.where(project_scope(Task.project_id, user, manage=True))
     metrics = data.cte("task_metrics")
     summary = select(
         func.count().label("total"),
@@ -163,7 +165,7 @@ def task_stats(db: Session, project_id: int | None):
     }
 
 
-def top_projects(db: Session, limit: int):
+def top_projects(db: Session, limit: int, user: User):
     task_count = func.count(Task.task_id).label("task_count")
     overdue = func.count(Task.task_id).filter(
         Task.status_code != "done", Task.due_on < utc_date(func.now()),
@@ -171,6 +173,7 @@ def top_projects(db: Session, limit: int):
     query = (
         select(Project.project_id, Project.name, task_count, overdue)
         .join(Task, Task.project_id == Project.project_id)
+        .where(project_scope(Project.project_id, user, manage=True))
         .group_by(Project.project_id, Project.name)
         .order_by(task_count.desc(), Project.project_id)
         .limit(limit)
@@ -178,7 +181,7 @@ def top_projects(db: Session, limit: int):
     return db.execute(query).mappings().all()
 
 
-def task_stats_by_project(db: Session, limit: int):
+def task_stats_by_project(db: Session, limit: int, user: User):
     days = Task.due_on - utc_date(Task.created_at)
     query = (
         select(
@@ -187,6 +190,7 @@ def task_stats_by_project(db: Session, limit: int):
             func.avg(days).label("avg_lead_time_days"),
         )
         .outerjoin(Task, Task.project_id == Project.project_id)
+        .where(project_scope(Project.project_id, user, manage=True))
         .group_by(Project.project_id, Project.name)
         .order_by(Project.project_id)
         .limit(limit)

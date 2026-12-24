@@ -6,6 +6,7 @@ import { errorMessage } from "../api/client"
 import { projectOptions, projectsApi } from "../api/projects"
 import { tasksApi } from "../api/tasks"
 import { userOptions } from "../api/users"
+import { useAuth } from "../auth"
 import { FiltersPanel } from "../components/FiltersPanel"
 import type { FilterValues } from "../components/FiltersPanel"
 import { useNotification } from "../components/notifications"
@@ -28,6 +29,8 @@ function EntityList<T, S extends string>({ path, title, intro, newLabel, entity,
   columns: (actions: Actions<T>) => Column<T, S>[]
   fields: ExtraFilter[]; fromLabel: string; toLabel: string
 }) {
+  const { user } = useAuth()
+  const canManage = user?.role !== "user"
   const filters = useListFilters(keys, initialSort, allowedSort)
   const { applied, page, field, order } = filters
   const [selected, setSelected] = useState<T>()
@@ -64,7 +67,7 @@ function EntityList<T, S extends string>({ path, title, intro, newLabel, entity,
 
   return <>
     <div className="page-heading"><div><h1>{title}</h1><p>{intro}</p></div>
-      {newLabel && <ActionLink to={path + "/new"}><Plus size={17} aria-hidden />{newLabel}</ActionLink>}
+      {canManage && newLabel && <ActionLink to={path + "/new"}><Plus size={17} aria-hidden />{newLabel}</ActionLink>}
     </div>
     <div className="panel">
       <FiltersPanel values={filters.draft} errors={filters.errors} fromLabel={fromLabel} toLabel={toLabel}
@@ -81,7 +84,7 @@ function EntityList<T, S extends string>({ path, title, intro, newLabel, entity,
       {remote.error !== undefined && <Failure error={remote.error} onRetry={remote.reload} />}
       {remote.data && <>
         {remote.data.items.length ? <Table label={title} rows={remote.data.items} keyOf={keyOf}
-          sort={{ field, order }} onSort={filters.sort} columns={columns(record => remove &&
+          sort={{ field, order }} onSort={filters.sort} columns={columns(record => canManage && remove &&
           <div className="row-actions">
             <ActionLink variant="secondary" to={`${path}/${keyOf(record)}/edit`}><Pencil size={14} aria-hidden /> Редактировать</ActionLink>
             <Button variant="secondary" onClick={() => setSelected(record)}><Trash2 size={14} aria-hidden /> Удалить</Button>
@@ -89,7 +92,7 @@ function EntityList<T, S extends string>({ path, title, intro, newLabel, entity,
         )} /> : <Empty title="Записей не найдено">
           {chips.length > 0 ? <Button variant="secondary" onClick={filters.reset}>Показать все записи</Button>
             : page > 1 ? <Button variant="secondary" onClick={() => filters.goToPage(1)}>Первая страница</Button>
-            : newLabel && <ActionLink variant="secondary" to={path + "/new"}>{newLabel}</ActionLink>}
+            : canManage && newLabel && <ActionLink variant="secondary" to={path + "/new"}>{newLabel}</ActionLink>}
         </Empty>}
         <Pagination data={remote.data} onPage={filters.goToPage} />
       </>}

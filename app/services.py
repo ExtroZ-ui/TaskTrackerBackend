@@ -2,12 +2,13 @@ from collections.abc import Callable
 import logging
 
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.errors import ConflictError, NotFoundError, ValidationError
 from app.models import Project, ProjectMember, Task, TaskEvent, User
-from app.schemas import ProjectCreate, TaskCreate, TaskReassignment, TaskTransition
+from app.schemas import ProjectWrite, TaskCreate, TaskReassignment, TaskTransition
 from app.workflow import require_assignee, require_current, validate_transition
 
 logger = logging.getLogger("uvicorn.error")
@@ -27,10 +28,7 @@ def get_task(db: Session, task_id: int, *, for_update: bool = False) -> Task:
     return task
 
 
-def create_project(db: Session, data: ProjectCreate) -> Project:
-    manager = db.get(User, data.manager_id, with_for_update={"read": True})
-    if manager is None or not manager.is_active:
-        raise ValidationError("Укажите активного пользователя в качестве руководителя проекта.", field="manager_id")
+def create_project(db: Session, data: ProjectWrite, manager: User) -> Project:
     project = Project(name=data.name, description=data.description)
     project.members.append(ProjectMember(user_id=manager.user_id, member_role="manager"))
     db.add(project)
@@ -70,14 +68,13 @@ def active_membership(db: Session, project_id: int, user_id: int) -> ProjectMemb
     return db.scalar(query)
 
 
-def create_task(db: Session, data: TaskCreate) -> Task:
-    get_project(db, data.project_id)
-    author = active_membership(db, data.project_id, data.author_id)
-    if author is None or author.member_role != "manager":
-        raise ValidationError("Автором задачи должен быть активный руководитель этого проекта.", field="author_id")
+def create_task(db: Session, data: TaskCreate, author: User) -> Task:
+    if author.role == "admin":
+        db.execute(insert(ProjectMember).values(project_id=data.project_id, user_id=author.user_id, member_role="manager")
+                   .on_conflict_do_nothing(index_elements=[ProjectMember.project_id, ProjectMember.user_id]))
     if data.assignee_id is not None and active_membership(db, data.project_id, data.assignee_id) is None:
         raise ValidationError("Исполнитель должен быть активным участником этого проекта.", field="assignee_id")
-    task = Task(**data.model_dump())
+    task = Task(**data.model_dump(), author_id=author.user_id)
     db.add(task)
     db.commit()
     return task
@@ -88,7 +85,7 @@ def update_task(
     check_current: Callable[[Task], None] | None = None, note: str | None = None,
 ) -> Task:
     events = []
-    with db.begin():
+    try:
         task = get_task(db, task_id, for_update=True)
         if check_current is not None:
             check_current(task)
@@ -112,6 +109,10 @@ def update_task(
                           new_value=str(new) if new is not None else None, note=note or None)
                 for kind, old, new in events
             ])
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
     for kind, old, new in events:
         logger.info("Task %s committed %s change: %s -> %s", task_id, kind, old, new)
     return task

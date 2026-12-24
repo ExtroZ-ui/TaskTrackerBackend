@@ -1,4 +1,59 @@
-# Task Tracker. Практические работы № 5–12
+# Task Tracker. Практические работы № 5–14
+
+## Практики № 13 и № 14. Вход, права доступа и аудит
+
+Выполняйте команды из папки `TaskTrackerBackend`. Если PowerShell открыт в `frontend`, сначала выполните `cd ..`.
+
+1. Установите зависимости. Если файла `.env` ещё нет, скопируйте `.env.example` в `.env` и заполните `DATABASE_URL` для своей базы PostgreSQL. Сохраните имеющуюся строку подключения, если она уже задана.
+
+   ```powershell
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   npm --prefix frontend ci
+   ```
+
+2. Сгенерируйте ключ командой ниже и вставьте полученное значение вместо `REPLACE_WITH_RANDOM_SECRET` в строку `JWT_SECRET` файла `.env`.
+
+   ```powershell
+   .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
+   ```
+
+3. Запустите FastAPI и оставьте окно открытым. При запуске он добавит колонку роли и индексы в существующую схему PostgreSQL.
+
+   ```powershell
+   .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+   ```
+
+4. Во втором PowerShell из папки API загрузите данные и задайте пароль руководителю. Если данные уже были загружены, команда сохранит имеющиеся проекты и задачи. Команда настройки аккаунта запрашивает пароль дважды.
+
+   ```powershell
+   .\.venv\Scripts\python.exe -m app.demo
+   .\.venv\Scripts\python.exe -m app.set_account practice-manager@example.test --role manager
+   npm --prefix frontend run dev
+   ```
+
+5. Откройте [Task Tracker](http://127.0.0.1:5173) и войдите как `practice-manager@example.test` с заданным паролем. На главной доступны показатели своих проектов. В разделе «Отчёты» можно выгрузить CSV и Excel, в карточке доступной задачи — PDF.
+
+### Роли и проверка API
+
+| Роль | Доступ |
+| --- | --- |
+| `user` | Свой профиль, проекты с участием, свои созданные и назначенные задачи, их комментарии и PDF. Можно менять статус доступной задачи по правилам процесса. |
+| `manager` | Доступ пользователя, ведение своих проектов и задач в них, назначение участников и исполнителей, отчёты по своим проектам. |
+| `admin` | Все проекты, задачи и отчёты, постраничный список аккаунтов, назначение ролей пользователя и руководителя. |
+
+Самостоятельная регистрация создаёт роль `user`. Администратора задаёт оператор с доступом к базе. Например, откройте отдельное окно PowerShell из папки API и выполните `.\.venv\Scripts\python.exe -m app.set_account admin@example.test --role admin --name "Администратор"`. Пароли новых аккаунтов хэшируются bcrypt. JWT действует 30 минут. Клиент хранит его на время сеанса вкладки и передаёт в заголовке `Authorization`.
+
+В [Swagger](http://127.0.0.1:8000/docs) откройте **Authorize**. В поле **username** введите email, в **password** — пароль, затем нажмите **Authorize**. Можно проверить `GET /auth/me`, `GET /projects/` и `GET /admin/users`. Без токена защищённый маршрут возвращает 401. Для пользователя и руководителя административный список возвращает 403. Добавление существующего пользователя в проект доступно по `PUT /projects/{project_id}/members/{user_id}` руководителю этого проекта и администратору. Новый проект получает руководителя из токена, новая задача получает автора из токена. В теле создания задачи можно указать `assignee_id` участника проекта.
+
+Для автоматической проверки импортируйте [коллекцию практик № 13 и № 14](TaskTracker-13-14.postman_collection.json) и задайте в локальных переменных email и пароль для каждой из трёх ролей. Коллекции предыдущих версий отражают контракты соответствующих практик. Для ручного переноса запросов на актуальное API укажите Bearer-токен и уберите поля `manager_id` и `author_id` из запросов создания.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe tests/check_workflow_http.py --email practice-manager@example.test
+```
+
+[Отчёт по аудиту](evidence/14-security-audit.md) · [Планы PostgreSQL до и после](evidence/14-query-plans.md)
+
 
 ## Практики № 11 и № 12. Дашборд, аналитика и документы
 
@@ -57,10 +112,10 @@ psql -U postgres -d task_tracker -f migrations/003_report_indexes.sql
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Для проверки параллельных HTTP-запросов запустите API и укажите ID активного руководителя. Сценарий создаёт отдельные проект и задачу и удаляет их по завершении.
+Для проверки параллельных HTTP-запросов запустите API и укажите email активного руководителя. Сценарий создаёт отдельные проект и задачу и удаляет их по завершении.
 
 ```powershell
-.\.venv\Scripts\python.exe tests/check_workflow_http.py --manager-id 1
+.\.venv\Scripts\python.exe tests/check_workflow_http.py --email practice-manager@example.test
 ```
 
 ## Запуск интерфейса для практик № 7 и № 8
@@ -178,7 +233,9 @@ psql -U postgres -d task_tracker -f migrations/001_list_indexes.sql
 
 5. Проверьте [подключение к PostgreSQL](http://127.0.0.1:8000/health) и откройте [Swagger UI](http://127.0.0.1:8000/docs). При `GET /health` ожидается ответ `{"status":"ok","database":"postgresql"}`.
 
-## Запуск тестов Postman
+## Запуск исторической коллекции Postman для практик № 5 и № 6
+
+Ниже приведена инструкция для сборки практик № 5 и № 6. Для текущей версии используйте коллекцию практик № 13 и № 14 из начала файла.
 
 1. Пока API запущен, откройте второй PowerShell в той же папке. Создайте тестовую учётную запись руководителя и получите её ID. Флаг `--manager-only` подходит для отдельных прогонов Postman, где проекты и задачи создаёт сама коллекция.
 

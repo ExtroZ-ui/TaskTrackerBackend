@@ -8,8 +8,9 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from sqlalchemy import Date, and_, func, literal, select, union_all
 from sqlalchemy.orm import Session
 
+from app.core.dependencies import project_scope
 from app.errors import ValidationError
-from app.models import Project, Task, TaskEvent, TaskStatus
+from app.models import Project, Task, TaskEvent, TaskStatus, User
 from app.queries import utc_date
 from app.report_models import DashboardKpi, DashboardProject, DashboardTrend, Period, ReportDates, StatusReport, StatusRow, TrendPoint
 
@@ -48,9 +49,11 @@ def report_window(params: ReportDates) -> DateWindow:
     return DateWindow(start, end)
 
 
-def completed_tasks(window: DateWindow):
+def completed_tasks(window: DateWindow, user: User):
     return (
         select(TaskEvent.task_id, func.min(TaskEvent.created_at).label("finished_at"))
+        .join(Task, Task.task_id == TaskEvent.task_id)
+        .where(project_scope(Task.project_id, user, manage=True))
         .where(TaskEvent.kind == "status", TaskEvent.new_value == "done", *window.includes(TaskEvent.created_at))
         .group_by(TaskEvent.task_id)
         .subquery()
@@ -58,14 +61,15 @@ def completed_tasks(window: DateWindow):
 
 
 class DashboardService:
-    def __init__(self, db: Session):
+    def __init__(self, db: Session, user: User):
         self.db = db
+        self.user = user
 
     def get_kpi_summary(self, period: Period) -> DashboardKpi:
         window = dashboard_window(period)
-        completed = completed_tasks(window)
-        created = select(func.count()).select_from(Task).where(*window.includes(Task.created_at)).scalar_subquery()
-        projects = select(func.count()).select_from(Project).where(*window.includes(Project.created_at)).scalar_subquery()
+        completed = completed_tasks(window, self.user)
+        created = select(func.count()).select_from(Task).where(*window.includes(Task.created_at), project_scope(Task.project_id, self.user, manage=True)).scalar_subquery()
+        projects = select(func.count()).select_from(Project).where(*window.includes(Project.created_at), project_scope(Project.project_id, self.user, manage=True)).scalar_subquery()
         duration_days = func.extract("epoch", completed.c.finished_at - Task.created_at) / 86400
         query = select(
             created.label("created_tasks"), func.count(completed.c.task_id).label("completed_tasks"),
@@ -76,12 +80,12 @@ class DashboardService:
     def get_activity_chart_data(self, period: Period) -> DashboardTrend:
         window = dashboard_window(period)
         granularity = "month" if period == "year" else "day"
-        completed = completed_tasks(window)
+        completed = completed_tasks(window, self.user)
         created_bucket = func.date_trunc(granularity, func.timezone("UTC", Task.created_at)).cast(Date)
         done_bucket = func.date_trunc(granularity, func.timezone("UTC", completed.c.finished_at)).cast(Date)
         grouped = union_all(
             select(created_bucket.label("bucket"), func.count().label("created"), literal(0).label("done"))
-            .select_from(Task).where(*window.includes(Task.created_at)).group_by(created_bucket),
+            .select_from(Task).where(*window.includes(Task.created_at), project_scope(Task.project_id, self.user, manage=True)).group_by(created_bucket),
             select(done_bucket, literal(0), func.count()).select_from(completed).group_by(done_bucket),
         ).subquery()
         query = select(grouped.c.bucket, func.sum(grouped.c.created), func.sum(grouped.c.done)).group_by(grouped.c.bucket)
@@ -101,7 +105,7 @@ class DashboardService:
         query = (
             select(Project.project_id, Project.name, count)
             .join(Task, Task.project_id == Project.project_id)
-            .where(*window.includes(Task.created_at))
+            .where(*window.includes(Task.created_at), project_scope(Task.project_id, self.user, manage=True))
             .group_by(Project.project_id, Project.name)
             .order_by(count.desc(), Project.project_id)
             .limit(limit)
@@ -113,8 +117,9 @@ EXPORT_HEADER = ("Статус", "Количество задач", "Доля, %
 
 
 class AnalyticsService:
-    def __init__(self, db: Session):
+    def __init__(self, db: Session, user: User):
         self.db = db
+        self.user = user
 
     def tasks_by_status(self, params: ReportDates) -> StatusReport:
         window = report_window(params)
@@ -122,7 +127,8 @@ class AnalyticsService:
         query = (
             select(TaskStatus.status_code, TaskStatus.name, count,
                    func.round(func.avg(Task.due_on - utc_date(Task.created_at)), 1).label("avg_planned_days"))
-            .outerjoin(Task, and_(Task.status_code == TaskStatus.status_code, *window.includes(Task.created_at)))
+            .outerjoin(Task, and_(Task.status_code == TaskStatus.status_code,
+                                  *window.includes(Task.created_at), project_scope(Task.project_id, self.user, manage=True)))
             .group_by(TaskStatus.status_code, TaskStatus.name, TaskStatus.sort_order)
             .order_by(TaskStatus.sort_order)
         )

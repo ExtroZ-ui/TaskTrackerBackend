@@ -10,7 +10,7 @@ import { Button, Empty, Failure, Loading, Select, Textarea, statusNames, statusT
 
 const eventTime = new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeStyle: "short" })
 
-export function TaskWorkflow({ task, onChanged }: { task: Task; onChanged: () => void }) {
+export function TaskWorkflow({ task, onChanged, canManage }: { task: Task; onChanged: () => void; canManage: boolean }) {
   const [nextStatus, setNextStatus] = useState<Status | "">("")
   const [nextUser, setNextUser] = useState<string>("")
   const [note, setNote] = useState("")
@@ -63,7 +63,7 @@ export function TaskWorkflow({ task, onChanged }: { task: Task; onChanged: () =>
             </Select>
             <Button type="submit" disabled={!nextStatus || Boolean(busy)}>{busy === "status" ? "Сохранение…" : "Сменить статус"}</Button>
           </form>
-          <form onSubmit={event => void run(event, "assignee")}>
+          {canManage && <form onSubmit={event => void run(event, "assignee")}>
             <Select label="Новый исполнитель" value={nextUser}
               disabled={members.loading || (!choices.length && !canUnassign) || Boolean(busy)}
               onChange={event => setNextUser(event.target.value)}>
@@ -72,7 +72,7 @@ export function TaskWorkflow({ task, onChanged }: { task: Task; onChanged: () =>
               {choices.map(user => <option key={user.user_id} value={user.user_id}>{user.full_name}</option>)}
             </Select>
             <Button type="submit" disabled={!nextUser || Boolean(busy)}>{busy === "assignee" ? "Сохранение…" : "Изменить назначение"}</Button>
-          </form>
+          </form>}
         </div>
       </div>
     </section>

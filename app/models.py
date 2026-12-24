@@ -15,13 +15,14 @@ class User(Base):
         CheckConstraint("btrim(full_name) <> ''"),
         CheckConstraint("email = lower(btrim(email)) AND email <> ''"),
         CheckConstraint("btrim(password_hash) <> ''"),
+        CheckConstraint("role IN ('user', 'manager', 'admin')", name="ck_users_role"),
     )
 
     user_id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     full_name: Mapped[str] = mapped_column(String(120))
     email: Mapped[str] = mapped_column(String(254), unique=True)
     password_hash: Mapped[str] = mapped_column(Text)
-    is_admin: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    role: Mapped[str] = mapped_column(String(12), server_default=text("'user'"))
     is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
     memberships: Mapped[list["ProjectMember"]] = relationship(back_populates="user", passive_deletes="all")
     comments: Mapped[list["TaskComment"]] = relationship(back_populates="author", passive_deletes="all")

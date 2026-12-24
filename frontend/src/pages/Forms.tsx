@@ -6,6 +6,7 @@ import { ApiError, errorMessage } from "../api/client"
 import { projectOptions, projectsApi } from "../api/projects"
 import { tasksApi } from "../api/tasks"
 import { userOptions } from "../api/users"
+import { useAuth } from "../auth"
 import { useNotification } from "../components/notifications"
 import { ActionLink, Button, Failure, Input, Loading, Select, Textarea, statusNames, statusTransitions } from "../components/ui"
 import { useRemote } from "../hooks/useRemote"
@@ -46,10 +47,9 @@ function ProjectFormLoader({ id }: { id?: number }) {
 function ProjectEditor({ project }: { project?: Project }) {
   const [name, setName] = useState(project?.name ?? "")
   const [description, setDescription] = useState(project?.description ?? "")
-  const [manager, setManager] = useState("")
+  const { user } = useAuth()
   const [errors, setErrors] = useState<Errors>({})
   const [busy, setBusy] = useState(false)
-  const people = useRemote(useCallback(signal => project ? Promise.resolve([]) : userOptions(signal), [project]))
   const navigate = useNavigate()
   const notify = useNotification()
 
@@ -58,14 +58,13 @@ function ProjectEditor({ project }: { project?: Project }) {
     if (busy) return
     const next: Errors = {}
     if (!name.trim()) next.name = "Введите название проекта."
-    if (!project && !manager) next.manager_id = "Выберите руководителя."
     setErrors(next)
     if (Object.keys(next).length) return
     const body = { name: name.trim(), description: description.trim() || null }
     setBusy(true)
     try {
       if (project) await projectsApi.update(project.project_id, body)
-      else await projectsApi.create({ ...body, manager_id: Number(manager) })
+      else await projectsApi.create(body)
       notify(project ? "Проект обновлён." : "Проект создан.")
       navigate("/projects")
     } catch (error) {
@@ -80,15 +79,8 @@ function ProjectEditor({ project }: { project?: Project }) {
       {errors.general && <Failure error={new ApiError(errors.general)} />}
       <Input label="Название" required maxLength={120} value={name} onChange={event => setName(event.target.value)} error={errors.name} />
       <Textarea label="Описание" maxLength={10000} rows={4} value={description} onChange={event => setDescription(event.target.value)} />
-      {!project && <>
-        {people.error !== undefined && <Failure error={people.error} onRetry={people.reload} />}
-        <Select label="Руководитель" required value={manager} onChange={event => setManager(event.target.value)} disabled={people.loading}
-          error={errors.manager_id} hint={people.data?.length === 0 ? "Добавьте пользователя командой python -m app.demo в папке API." : undefined}>
-          <option value="">{people.loading ? "Загрузка…" : "Выберите руководителя"}</option>
-          {people.data?.map(user => <option key={user.user_id} value={user.user_id}>{user.full_name}</option>)}
-        </Select>
-      </>}
-      <div className="form-actions"><Button type="submit" disabled={busy || (!project && people.loading)}>{busy ? "Сохранение…" : (project ? "Сохранить" : "Создать проект")}</Button>
+      {!project && <p>Руководитель проекта — {user?.full_name}.</p>}
+      <div className="form-actions"><Button type="submit" disabled={busy}>{busy ? "Сохранение…" : (project ? "Сохранить" : "Создать проект")}</Button>
         <ActionLink to="/projects" variant="secondary">Отмена</ActionLink></div>
     </form>
   </>
@@ -114,17 +106,11 @@ function TaskEditor({ task }: { task?: Task }) {
   const [due, setDue] = useState(task?.due_on ?? "")
   const [assignee, setAssignee] = useState(task?.assignee_id ? String(task.assignee_id) : "")
   const [projectId, setProjectId] = useState(task ? String(task.project_id) : "")
-  const [author, setAuthor] = useState("")
   const [status, setStatus] = useState<Status>(task?.status_code ?? "new")
   const [errors, setErrors] = useState<Errors>({})
   const [busy, setBusy] = useState(false)
   const projects = useRemote(useCallback(signal => task ? Promise.resolve([]) : projectOptions(signal), [task]))
-  const people = useRemote(useCallback(async signal => {
-    if (!projectId) return { members: [], managers: [] }
-    const id = Number(projectId)
-    const [members, managers] = await Promise.all([userOptions(signal, id), task ? Promise.resolve([]) : userOptions(signal, id, "manager")])
-    return { members, managers }
-  }, [projectId, task]))
+  const people = useRemote(useCallback(signal => projectId ? userOptions(signal, Number(projectId)) : Promise.resolve([]), [projectId]))
   const notify = useNotification()
   const navigate = useNavigate()
 
@@ -135,7 +121,6 @@ function TaskEditor({ task }: { task?: Task }) {
     if (!title.trim()) next.title = "Введите название задачи."
     if (!due || !/^\d{4}-\d{2}-\d{2}$/.test(due)) next.due_on = "Укажите срок выполнения."
     if (!task && !projectId) next.project_id = "Выберите проект."
-    if (!task && !author) next.author_id = "Выберите автора задачи."
     if (status !== "new" && !assignee) next.assignee_id = "Для этого статуса нужен исполнитель."
     setErrors(next)
     if (Object.keys(next).length) return
@@ -151,7 +136,7 @@ function TaskEditor({ task }: { task?: Task }) {
         if (status !== task.status_code) changes.status_code = status
         await tasksApi.update(task.task_id, changes)
       } else {
-        await tasksApi.create({ ...values, project_id: Number(projectId), author_id: Number(author) })
+        await tasksApi.create({ ...values, project_id: Number(projectId) })
       }
       notify(task ? "Задача обновлена." : "Задача создана.")
       navigate("/tasks")
@@ -161,7 +146,7 @@ function TaskEditor({ task }: { task?: Task }) {
   }
 
   const storedAssignee = task?.assignee_id
-  const unavailableAssignee = storedAssignee && people.data && !people.data.members.some(user => user.user_id === storedAssignee)
+  const unavailableAssignee = storedAssignee && people.data && !people.data.some(user => user.user_id === storedAssignee)
   return <>
     <Back to="/tasks" label="К задачам" />
     <div className="page-heading"><div><h1>{task ? "Редактировать задачу" : "Новая задача"}</h1></div></div>
@@ -173,14 +158,9 @@ function TaskEditor({ task }: { task?: Task }) {
         {projects.error !== undefined && <Failure error={projects.error} onRetry={projects.reload} />}
         <Select label="Проект" required value={projectId} disabled={projects.loading} error={errors.project_id}
           hint={projects.data?.length === 0 ? "Сначала создайте проект." : undefined}
-          onChange={event => { setProjectId(event.target.value); setAuthor(""); setAssignee("") }}>
+          onChange={event => { setProjectId(event.target.value); setAssignee("") }}>
           <option value="">{projects.loading ? "Загрузка…" : "Выберите проект"}</option>
           {projects.data?.map(project => <option key={project.project_id} value={project.project_id}>{project.name}</option>)}
-        </Select>
-        <Select label="Автор" required value={author} disabled={!projectId || people.loading} error={errors.author_id}
-          onChange={event => setAuthor(event.target.value)}>
-          <option value="">Выберите руководителя проекта</option>
-          {people.data?.managers.map(user => <option key={user.user_id} value={user.user_id}>{user.full_name}</option>)}
         </Select>
       </>}
       {people.error !== undefined && <Failure error={people.error} onRetry={people.reload} />}
@@ -188,7 +168,7 @@ function TaskEditor({ task }: { task?: Task }) {
         onChange={event => setAssignee(event.target.value)} error={errors.assignee_id}>
         <option value="">Не назначен</option>
         {unavailableAssignee && <option value={storedAssignee}>Пользователь #{storedAssignee}</option>}
-        {people.data?.members.map(user => <option key={user.user_id} value={user.user_id}>{user.full_name}</option>)}
+        {people.data?.map(user => <option key={user.user_id} value={user.user_id}>{user.full_name}</option>)}
       </Select>
       <Input label="Срок" type="date" required value={due} onChange={event => setDue(event.target.value)} error={errors.due_on} />
       {task && <Select label="Статус" value={status} error={errors.status_code} onChange={event => setStatus(event.target.value as Status)}>

@@ -22,10 +22,6 @@ class ProjectWrite(BaseModel):
     description: Description | None = None
 
 
-class ProjectCreate(ProjectWrite):
-    manager_id: ObjectId
-
-
 class ProjectPatch(TypedDict, total=False):
     __pydantic_config__ = ConfigDict(extra="forbid")
 
@@ -51,7 +47,6 @@ class TaskFields(BaseModel):
 
 class TaskCreate(TaskFields):
     project_id: ObjectId
-    author_id: ObjectId
 
 
 class TaskWrite(TaskFields):

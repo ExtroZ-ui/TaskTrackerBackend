@@ -2,11 +2,10 @@ export type Status = "new" | "in_progress" | "review" | "done"
 export type MemberRole = "manager" | "member"
 
 export interface ProjectWrite { name: string; description: string | null }
-export interface ProjectCreate extends ProjectWrite { manager_id: number }
 export interface Project extends ProjectWrite { project_id: number; created_at: string }
 
 export interface TaskFields { title: string; description: string | null; due_on: string; assignee_id: number | null }
-export interface TaskCreate extends TaskFields { project_id: number; author_id: number }
+export interface TaskCreate extends TaskFields { project_id: number }
 export interface TaskWrite extends TaskFields { status_code: Status }
 export interface Task extends TaskWrite { task_id: number; project_id: number; author_id: number; created_at: string }
 

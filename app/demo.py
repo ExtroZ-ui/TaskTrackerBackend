@@ -39,9 +39,9 @@ SCENARIOS = (
 STATUS_PATH = ("new", "in_progress", "review", "done")
 
 
-def insert_user(db: Session, email: str, name: str) -> int | None:
+def insert_user(db: Session, email: str, name: str, role: str = "user") -> int | None:
     return db.scalar(
-        insert(User).values(email=email, full_name=name, password_hash="!")
+        insert(User).values(email=email, full_name=name, password_hash="!", role=role)
         .on_conflict_do_nothing(index_elements=[User.email]).returning(User.user_id)
     )
 
@@ -98,7 +98,7 @@ def main() -> None:
     parser.add_argument("--manager-only", action="store_true", help="Добавить только руководителя для проверок API.")
     args = parser.parse_args()
     with SessionLocal.begin() as db:
-        insert_user(db, DEMO_EMAIL, "Тестовый руководитель")
+        insert_user(db, DEMO_EMAIL, "Тестовый руководитель", "manager")
         manager = db.scalars(select(User).where(User.email == DEMO_EMAIL)).one()
         if not manager.is_active:
             raise SystemExit("Тестовый руководитель заблокирован. Используйте ID другого активного пользователя.")

@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom"
 import { projectsApi } from "../api/projects"
 import { tasksApi } from "../api/tasks"
 import { ActionLink, dateLabel, Empty, Failure, Loading, Pagination, StatusTag } from "../components/ui"
+import { useAuth } from "../auth"
 import { TaskWorkflow } from "../components/TaskWorkflow"
 import { TaskPdfDownload } from "../components/TaskPdfDownload"
 import { useRemote } from "../hooks/useRemote"
@@ -16,6 +17,8 @@ export function TaskDetails() {
 }
 
 function Details({ id }: { id: number }) {
+  const { user } = useAuth()
+  const canManage = user?.role !== "user"
   const [page, setPage] = useState(1)
   const result = useRemote(useCallback(async signal => {
     const task = await tasksApi.getById(id, signal)
@@ -32,7 +35,7 @@ function Details({ id }: { id: number }) {
       <div className="page-heading">
         <div><h1>{data.task.title}</h1><p>{data.project.name}</p></div>
         <div className="report-actions"><TaskPdfDownload id={id} />
-          <ActionLink to={`/tasks/${id}/edit`}><Pencil size={15} aria-hidden /> Редактировать</ActionLink></div>
+          {canManage && <ActionLink to={`/tasks/${id}/edit`}><Pencil size={15} aria-hidden /> Редактировать</ActionLink>}</div>
       </div>
       <section className="panel">
         <div className="panel-heading"><h2>Карточка задачи</h2></div>
@@ -45,7 +48,7 @@ function Details({ id }: { id: number }) {
           <p>{data.task.description || "Описание отсутствует."}</p>
         </div>
       </section>
-      <TaskWorkflow task={data.task} onChanged={result.reload} />
+      <TaskWorkflow canManage={canManage} task={data.task} onChanged={result.reload} />
       <section className="panel">
         <div className="panel-heading"><h2>Комментарии</h2></div>
         {comments.loading && <Loading />}

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useState } from "react"
 import { ArrowRight, CheckCircle2, Clock3, FolderKanban, Layers3, Plus } from "lucide-react"
 import { Link } from "react-router-dom"
+import { useAuth } from "../auth"
 import { reportsApi } from "../api/reports"
 import type { Period } from "../api/reports"
 import { tasksApi } from "../api/tasks"
@@ -18,22 +19,24 @@ function recentTasks(signal: AbortSignal) {
 }
 
 export function Home() {
+  const { user } = useAuth()
+  const canViewReports = user?.role !== "user"
   const [period, setPeriod] = useState<Period>("month")
-  const dashboard = useRemote(useCallback(signal => Promise.all([
+  const dashboard = useRemote(useCallback(signal => canViewReports ? Promise.all([
     reportsApi.kpi(period, signal), reportsApi.trend(period, signal), reportsApi.top(period, signal),
-  ]), [period]))
+  ]) : Promise.resolve(null), [period, canViewReports]))
   const recent = useRemote(recentTasks)
   const [stats, trend, top] = dashboard.data ?? []
 
   return <>
     <div className="page-heading">
       <div><h1>Обзор работы</h1>{stats && <p>{dateLabel(stats.date_from)} — {dateLabel(stats.date_to)}</p>}</div>
-      <ActionLink to="/tasks/new"><Plus size={17} aria-hidden /> Новая задача</ActionLink>
+      {canViewReports && <ActionLink to="/tasks/new"><Plus size={17} aria-hidden /> Новая задача</ActionLink>}
     </div>
-    <div className="report-period" role="group" aria-label="Период дашборда">
+    {canViewReports && <div className="report-period" role="group" aria-label="Период дашборда">
       {periodKeys.map(key => <button key={key} type="button" aria-pressed={key === period} onClick={() => setPeriod(key)}>{periods[key]}</button>)}
-    </div>
-    {dashboard.loading && <section className="panel"><Loading /></section>}
+    </div>}
+    {canViewReports && dashboard.loading && <section className="panel"><Loading /></section>}
     {dashboard.error !== undefined && <Failure error={dashboard.error} onRetry={dashboard.reload} />}
     {stats && trend && top && <>
       <section className="metrics report-metrics" aria-label="Сводка по задачам">

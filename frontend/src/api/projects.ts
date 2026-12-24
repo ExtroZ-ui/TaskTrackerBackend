@@ -1,12 +1,12 @@
 import { client } from "./client"
-import type { Page, Project, ProjectCreate, ProjectParams, ProjectWrite } from "../types"
+import type { Page, Project, ProjectParams, ProjectWrite } from "../types"
 
 export const projectsApi = {
   getAll: (params: ProjectParams, signal?: AbortSignal) =>
     client.get<Page<Project>>("/projects/", { params, signal }).then(({ data }) => data),
   getById: (id: number, signal?: AbortSignal) =>
     client.get<Project>(`/projects/${id}`, { signal }).then(({ data }) => data),
-  create: (body: ProjectCreate) => client.post<Project>("/projects/", body).then(({ data }) => data),
+  create: (body: ProjectWrite) => client.post<Project>("/projects/", body).then(({ data }) => data),
   update: (id: number, body: ProjectWrite) => client.put<Project>(`/projects/${id}`, body).then(({ data }) => data),
   delete: (id: number) => client.delete<void>(`/projects/${id}`),
 }

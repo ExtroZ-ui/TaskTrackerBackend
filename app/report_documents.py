@@ -8,8 +8,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Project, TaskEvent, TaskStatus, User
-from app.services import get_task
+from app.models import Project, Task, TaskEvent, TaskStatus, User
 
 TEMPLATES = Environment(
     loader=FileSystemLoader(Path(__file__).with_name("templates")),
@@ -48,8 +47,8 @@ class DocumentService:
     def __init__(self, db: Session):
         self.db = db
 
-    def generate_task_pdf(self, task_id: int) -> bytes:
-        task = get_task(self.db, task_id)
+    def generate_task_pdf(self, task: Task) -> bytes:
+        task_id = task.task_id
         project = self.db.scalar(select(Project.name).where(Project.project_id == task.project_id))
         statuses = dict(self.db.execute(select(TaskStatus.status_code, TaskStatus.name)).all())
         events = list(self.db.scalars(

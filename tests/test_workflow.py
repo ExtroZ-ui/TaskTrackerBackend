@@ -1,4 +1,3 @@
-from contextlib import contextmanager
 import os
 from types import SimpleNamespace
 import unittest
@@ -46,19 +45,10 @@ class TransactionTest(unittest.TestCase):
         self.task = SimpleNamespace(assignee_id=2, status_code="new", project_id=1)
         self.steps = []
         self.db = Mock()
-        self.db.begin.side_effect = self.transaction
+        self.db.commit.side_effect = lambda: self.steps.append("commit")
+        self.db.rollback.side_effect = lambda: self.steps.append("rollback")
         self.db.flush.side_effect = lambda: self.steps.append("flush")
         self.db.add_all.side_effect = lambda _: self.steps.append("history")
-
-    @contextmanager
-    def transaction(self):
-        try:
-            yield
-        except Exception:
-            self.steps.append("rollback")
-            raise
-        else:
-            self.steps.append("commit")
 
     def test_save_history_before_commit_and_log_after(self):
         with (
